@@ -549,6 +549,9 @@ export function prepararPestanas(): string[] {
   }
   const porOmision = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');
   if (porOmision && ss.getSheets().length > 1) ss.deleteSheet(porOmision);
+  // SpreadsheetApp aplica los cambios en lote: sin flush, la Sheets API (que usa el resto del gateway) todavía no ve las pestañas recién creadas
+  // y responde «Requested entity was not found».
+  SpreadsheetApp.flush();
   return creadas;
 }
 
