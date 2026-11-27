@@ -21,9 +21,16 @@ export async function cabecerasProxy(): Promise<Record<string, string>> {
   return {};
 }
 
-/** Agrega la sesión del usuario a una URL del proxy. Lanza si no hay sesión. */
+/** URL real para el navegador: `<exec>/datos/<conector>?a=1` → `<exec>?ruta=datos/<conector>&a=1&token=…`.
+ * Apps Script NO manda cabeceras CORS cuando la URL lleva una ruta extra después de /exec (el navegador la bloquea: «Failed to fetch»),
+ * así que la ruta viaja como parámetro. Dentro de la app se conserva la forma con ruta: así los llamadores siguen agregando `?…` igual que antes.
+ * Lanza si no hay sesión. */
 export function firmarUrlProxy(url: string): string {
   const token = tokenSesion();
   if (!token) throw new Error('Tu sesión expiró: vuelve a iniciar sesión para cargar los datos.');
-  return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
+  const [ruta, query = ''] = url.slice(API_URL.length + 1).split(/\?(.*)/s);
+  const params = new URLSearchParams(query);
+  params.set('ruta', ruta);
+  params.set('token', token);
+  return `${API_URL}?${params.toString()}`;
 }

@@ -23,6 +23,20 @@ import { instalarTriggerSnapshots, regenerarSnapshotsCambiados } from './snapsho
 
 const VERSION = 'gateway-1';
 
+const INTERNO = '(interno: lo sirve el gateway)';
+/** [clave, etiqueta, valor inicial]. Las tres fuentes de datos ya las sirve el gateway: su valor es solo informativo. */
+const CONECTORES_BASE: [string, string, string | null][] = [
+  ['appscript_catalog_url', 'Catálogo (Ejecutivos/Materiales/Inventario)', INTERNO],
+  ['pedidos_sheets_url', 'Seg. de pedidos y facturación', INTERNO],
+  ['incremento_costos_url', 'Incremento de costos', INTERNO],
+  ['envios_apps_url', 'Apps Script · Operaciones (Transmisión, DRP, caducidad) — URL /exec', null],
+  ['fac_carpeta_id', 'Drive · Carpeta de Facturación (ID o URL)', null],
+  ['filtros_grupos_excluidos', 'Filtros · Grupos de cliente excluidos por defecto', '["18"]'],
+  ['filtros_traslado_destinatarios', 'Correos para solicitudes de traslado (JSON)', null],
+  ['nombres_centros', 'Nombres · Centros', null],
+  ['nombres_almacenes', 'Nombres · Almacenes', null],
+];
+
 function salida(payload: unknown): any {
   return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -37,7 +51,9 @@ export function doGet(e: any): any {
   limpiarMemoria();
   try {
     const params: Record<string, string> = { ...((e && e.parameter) || {}) };
-    const ruta = String((e && e.pathInfo) || '');
+    // La app manda la ruta como parámetro (`ruta=datos/<conector>`): con una ruta tras /exec, Apps Script no responde CORS. Se acepta también pathInfo.
+    const ruta = String(params.ruta || (e && e.pathInfo) || '');
+    delete params.ruta;
     const m = ruta.match(/^datos\/([a-z_]+)$/);
     if (!m) return salida({ ok: true, servicio: 'gateway', version: VERSION });
     const u = autenticar(params.token);
@@ -115,6 +131,14 @@ export function configurar(): void {
     reemplazarTabla('degasa_roles', [{ id: idRol, name: 'Administrador', is_admin: true, created_at: new Date().toISOString(), restringir_zona: false, ver_costo: true, ver_precio_otras_zonas: true, ver_regla_cc_1032: true }]);
     reemplazarTabla('degasa_allowed_users', [{ email: yo, added_at: new Date().toISOString(), role_id: idRol, note: 'Creado por configurar()' }]);
     console.log('Te agregué como administrador: ' + yo);
+  }
+  // Conectores: se crean las claves que falten (como hacían las migraciones de Supabase), sin tocar las que ya existen o se importaron.
+  const conectores = leerTodo('degasa_connectors', true);
+  const faltan = CONECTORES_BASE.filter(([k]) => !conectores.some((c) => c.key === k));
+  if (faltan.length) {
+    const ahora = new Date().toISOString();
+    reemplazarTabla('degasa_connectors', conectores.concat(faltan.map(([key, label, value]) => ({ key, label, value, updated_at: ahora, updated_by: 'configurar()' }))));
+    console.log('Conectores agregados: ' + faltan.map(([k]) => k).join(', '));
   }
   const viejas = limpiarPropiedadesViejas();
   instalarTriggerSnapshots();
