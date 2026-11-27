@@ -27,10 +27,14 @@ export function crearSimulador(): Simulador {
   const sim: Simulador = { hojas: {}, props: {}, cache: new Map(), tokensGoogle: {}, globales: {} };
   const hoja = (n: string) => (sim.hojas[n] ??= []);
 
+  const exigirId = (id: unknown) => {
+    if (typeof id !== 'string' || id.startsWith("'") || id !== sim.props.DB_SPREADSHEET_ID) throw new Error('Requested entity was not found. (spreadsheetId: ' + String(id) + ')');
+  };
   const Sheets = {
     Spreadsheets: {
       Values: {
-        get: (_id: string, rango: string) => {
+        get: (id: string, rango: string) => {
+          exigirId(id);
           const { hoja: n } = nombreDeRango(rango);
           const v = hoja(n).map((f) => {
             const copia = f.slice();
@@ -39,17 +43,21 @@ export function crearSimulador(): Simulador {
           });
           return { values: v.length ? JSON.parse(JSON.stringify(v)) : undefined };
         },
-        update: (body: { values: Celda[][] }, rango: string) => {
+        // Mismas firmas que el servicio avanzado real: un spreadsheetId que falte se nota (antes pasaba en silencio).
+        update: (body: { values: Celda[][] }, id: string, rango: string) => {
+          exigirId(id);
           const { hoja: n, fila } = nombreDeRango(rango);
           const h = hoja(n);
           const ini = (fila ?? 1) - 1;
           body.values.forEach((f, i) => { h[ini + i] = JSON.parse(JSON.stringify(f)); });
         },
-        clear: (_b: unknown, rango: string) => {
+        clear: (_b: unknown, id: string, rango: string) => {
+          exigirId(id);
           const { hoja: n, fila } = nombreDeRango(rango);
           sim.hojas[n] = hoja(n).slice(0, (fila ?? 1) - 1);
         },
-        append: (body: { values: Celda[][] }, rango: string) => {
+        append: (body: { values: Celda[][] }, id: string, rango: string) => {
+          exigirId(id);
           const { hoja: n } = nombreDeRango(rango);
           for (const f of body.values) hoja(n).push(JSON.parse(JSON.stringify(f)));
         },

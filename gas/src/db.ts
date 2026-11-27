@@ -159,8 +159,9 @@ export function leerTodo(nombre: string, fresco = false): Fila[] {
 function escribirTodo(def: DefTabla, filas: Fila[]): void {
   const id = idDb();
   const valores = [def.columnas.map((c) => c.nombre)].concat(filas.map((f) => def.columnas.map((c) => codificar(c, f[c.nombre]))) as any[]);
-  Sheets.Spreadsheets.Values.update({ values: valores }, rango(def.nombre, 'A1'), { valueInputOption: 'RAW' });
-  Sheets.Spreadsheets.Values.clear({}, rango(def.nombre, 'A' + (valores.length + 1) + ':ZZ'));
+  // Firma del servicio avanzado: (recurso, spreadsheetId, rango, opciones).
+  Sheets.Spreadsheets.Values.update({ values: valores }, id, rango(def.nombre, 'A1'), { valueInputOption: 'RAW' });
+  Sheets.Spreadsheets.Values.clear({}, id, rango(def.nombre, 'A' + (valores.length + 1) + ':ZZ'));
   memoria[def.nombre] = filas;
   versionTabla(def.nombre, true);
 }
@@ -173,7 +174,7 @@ function agregarFilas(def: DefTabla, nuevas: Fila[], todas: Fila[]): void {
   const porNombre: Record<string, Columna> = {};
   for (const c of def.columnas) porNombre[c.nombre] = c;
   const valores = nuevas.map((f) => encabezados.map((h) => (porNombre[h] ? codificar(porNombre[h], f[h]) : '')));
-  Sheets.Spreadsheets.Values.append({ values: valores }, rango(def.nombre, 'A1'), { valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS' });
+  Sheets.Spreadsheets.Values.append({ values: valores }, idDb(), rango(def.nombre, 'A1'), { valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS' });
   delete memoria[def.nombre];
   versionTabla(def.nombre, true);
 }
