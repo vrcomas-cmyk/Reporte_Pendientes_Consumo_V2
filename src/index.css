@@ -1,0 +1,502 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =========================================================
+   TOKENS — dos skins (clasico | apple) x dos modos (claro | oscuro)
+
+   html[data-skin="apple"] activa la skin Apple; sin atributo es la clasica.
+   html.dark activa el modo oscuro. Todos los colores estan en hexadecimal
+   (#rrggbb); las transparencias se hacen con color-mix().
+
+   DONDE CAMBIAR EL COLOR DE LAS LETRAS (una vez por skin y modo):
+     --text        texto principal (titulos, valores)
+     --text-muted  texto secundario (descripciones, subtitulos)
+     --text-faint  texto terciario (etiquetas, placeholders, metadatos)
+   Bloques: ":root" (clasico claro), ".dark" (clasico oscuro),
+   ":root[data-skin=apple]" (apple claro) y ":root[data-skin=apple].dark".
+   ========================================================= */
+
+/* ---------- Clasico · claro ---------- */
+:root {
+  --bg: #fafaf9;
+  --bg-elevated: #ffffff;
+  --bg-inset: #f4f4f3;
+  --border: #e4e3e0;
+  --border-strong: #b4b1aa;
+
+  /* Jerarquía de texto: los tres niveles superan WCAG AA (≥ 7:1 los dos primeros) pero ya no son el mismo negro. */
+  --text: #1c1b19;
+  --text-muted: #3d3b37;
+  --text-faint: #5c5a55;
+
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --accent-fg: #ffffff;
+
+  /* CONTRATO DE COLOR — un color = un significado en toda la app:
+     text     -> conteos y valores neutros de contexto (sin tono)
+     accent   -> SOLO interaccion: links, seleccion, foco, boton primario
+     success  -> resultado positivo / mejora (▲, altas, retencion sana)
+     warning  -> requiere atencion, no urgente (en riesgo, exceso, vence pronto)
+     danger   -> bloqueante / critico / perdida (bloqueado, quiebre, bajas, ▼)
+     info     -> en curso, ni bueno ni malo (en transito, recuperados, nuevas)
+     Maximo 1-2 KPI con tono por fila, y solo si el valor es > 0. */
+  --info: #6d4ad2;
+  --success: #1b7a45;
+  --warning: #b26c08;
+  --danger: #b92828;
+  --ring: #0284c7;
+
+  /* Paleta categorica de graficas (orden fijo, ver lib/chartColors.ts) */
+  --chart-1: #0a84ff;
+  --chart-2: #30d158;
+  --chart-3: #ea04ff;
+  --chart-4: #ffd60a;
+  --chart-5: #5e5ce6;
+  --chart-6: #ff453a;
+  --chart-7: #8B322E;
+  --chart-8: #ff9f0a;
+
+  /* Rampa secuencial (heatmap), de menor a mayor magnitud */
+  --seq-1: #cde2fb;
+  --seq-2: #9ec5f4;
+  --seq-3: #6da7ec;
+  --seq-4: #3987e5;
+  --seq-5: #256abf;
+  --seq-6: #184f95;
+  --seq-7: #0d366b;
+
+  --glass: #ffffff;
+  --glass-alpha: 0.8;
+
+  --elev-xs: 0 1px 2px rgb(0 0 0 / 0.04);
+  --elev-sm: 0 1px 3px rgb(0 0 0 / 0.06);
+  --elev-md: 0 6px 16px rgb(0 0 0 / 0.08);
+  --elev-lg: 0 12px 32px rgb(0 0 0 / 0.12);
+
+  --skin-radius-sm: 6px;
+  --skin-radius-md: 8px;
+  --skin-radius-lg: 12px;
+}
+
+/* ---------- Clasico · oscuro ---------- */
+.dark {
+  --bg: #141413;
+  --bg-elevated: #1c1c1b;
+  --bg-inset: #0f0f0e;
+  --border: #2d2d2b;
+  --border-strong: #3e3e3b;
+
+  --text: #edece9;
+  --text-muted: #cfccc4;
+  --text-faint: #a8a59d;
+
+  --accent: #38bdf8;
+  --accent-soft: #0c4a6e;
+  --accent-fg: #081420;
+
+  --info: #a594f0;
+  --success: #30d158;
+  --warning: #e8a842;
+  --danger: #f06464;
+  --ring: #38bdf8;
+
+  --chart-1: #0a84ff;
+  --chart-2: #30d158;
+  --chart-3: #ffd60a;
+  --chart-4: #f264ff;
+  --chart-5: #5e5ce6;
+  --chart-6: #ff453a;
+  --chart-7: #8B322E;
+  --chart-8: #ff9f0a;
+
+  --glass: #1c1c1b;
+  --glass-alpha: 0.8;
+
+  --elev-xs: 0 1px 2px rgb(0 0 0 / 0.25);
+  --elev-sm: 0 1px 3px rgb(0 0 0 / 0.3);
+  --elev-md: 0 6px 16px rgb(0 0 0 / 0.35);
+  --elev-lg: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+/* ---------- Apple · claro ---------- */
+:root[data-skin="apple"] {
+  --bg: #f6f6f8;
+  --bg-elevated: #ffffff;
+  --bg-inset: #eeeef0;
+  --border: #e1e1e6;
+  --border-strong: #bdbdc4;
+
+  --text: #1d1d1f;
+  --text-muted: #3a3a3c;
+  --text-faint: #5a5a60;
+
+  --accent: #007aff;
+  --accent-soft: #e6f0ff;
+  --accent-fg: #ffffff;
+
+  --info: #af52de;
+  --success: #248a3d;
+  --warning: #c96800;
+  --danger: #ff3b30;
+  --ring: #007aff;
+
+  /* Colores de sistema de Apple, en el mismo orden categorico */
+  --chart-1: #0a84ff;
+  --chart-2: #30d158;
+  --chart-3: #ea04ff;
+  --chart-4: #ffd60a;
+  --chart-5: #5e5ce6;
+  --chart-6: #ff453a;
+  --chart-7: #ff375f;
+  --chart-8: #ff9f0a;
+
+  --seq-1: #d6e8ff;
+  --seq-2: #a8cfff;
+  --seq-3: #70b1ff;
+  --seq-4: #298dff;
+  --seq-5: #006ae0;
+  --seq-6: #004dad;
+  --seq-7: #003378;
+
+  --glass: #ffffff;
+  --glass-alpha: 0.78;
+
+  --elev-xs: 0 1px 2px rgb(0 0 0 / 0.04);
+  --elev-sm: 0 2px 8px rgb(0 0 0 / 0.06);
+  --elev-md: 0 8px 24px rgb(0 0 0 / 0.08);
+  --elev-lg: 0 16px 40px rgb(0 0 0 / 0.12);
+
+  --skin-radius-sm: 8px;
+  --skin-radius-md: 12px;
+  --skin-radius-lg: 16px;
+}
+
+/* ---------- Apple · oscuro ---------- */
+:root[data-skin="apple"].dark {
+  --bg: #121214;
+  --bg-elevated: #1d1d1f;
+  --bg-inset: #0c0c0e;
+  --border: #adadb644;
+  --border-strong: #4a4a52;
+
+  --text: #f5f5f7;
+  --text-muted: #d1d1d6;
+  --text-faint: #a1a1a8;
+
+  --accent: #38bdf8;
+  --accent-soft: #184878;
+  --accent-fg: #ffffff;
+
+  --info: #bf5af2;
+  --success: #30d158;
+  --warning: #ff9f0a;
+  --danger: #ff453a;
+  --ring: #38bdf8;
+
+  --chart-1: #0a84ff;
+  --chart-2: #30d158;
+  --chart-3: #ffd60a;
+  --chart-4: #f264ff;
+  --chart-5: #5e5ce6;
+  --chart-6: #ff453a;
+  --chart-7: #ff375f;
+  --chart-8: #ff9f0a;
+
+  --glass: #1e1e20;
+  --glass-alpha: 0.78;
+
+  --elev-xs: 0 1px 2px rgb(0 0 0 / 0.25);
+  --elev-sm: 0 2px 8px rgb(0 0 0 / 0.3);
+  --elev-md: 0 8px 24px rgb(0 0 0 / 0.35);
+  --elev-lg: 0 16px 40px rgb(0 0 0 / 0.45);
+}
+
+/* =========================================================
+   TAILWIND THEME
+   ========================================================= */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-inset: var(--bg-inset);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-ring: var(--ring);
+
+  --shadow-xs: var(--elev-xs);
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-lg: var(--elev-lg);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+}
+
+/* Apple usa SF Pro cuando existe (macOS/iOS) y cae a Segoe UI / Inter */
+:root[data-skin="apple"] {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* =========================================================
+   BASE (compartida por ambas skins)
+   ========================================================= */
+
+* {
+  border-color: var(--border);
+}
+
+/* Foco visible en la skin clásica (la Apple define el suyo): sin esto el teclado no mostraba dónde está. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+html[data-skin="apple"] :focus-visible { outline: none; }
+
+/* Cifras alineadas en columnas: los números de tablas y tarjetas no «bailan» al cambiar. */
+td, th, .tabular { font-variant-numeric: tabular-nums; }
+
+html, body, #root {
+  height: 100%;
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+.font-mono { font-family: var(--font-mono); font-feature-settings: "tnum" 1; }
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   APPLE — refinamientos de skin.
+   Van dentro de @layer base para que las utilidades de Tailwind
+   (text-xs, rounded-md, etc.) sigan ganando sobre estas reglas.
+   ========================================================= */
+
+@layer base {
+  html[data-skin="apple"] {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html[data-skin="apple"] body {
+    background:
+      radial-gradient(circle at top, rgb(255 255 255 / 0.75), transparent 42%),
+      var(--bg);
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  }
+
+  html[data-skin="apple"].dark body {
+    background:
+      radial-gradient(circle at top, rgb(255 255 255 / 0.035), transparent 42%),
+      var(--bg);
+  }
+
+  html[data-skin="apple"] h1,
+  html[data-skin="apple"] h2,
+  html[data-skin="apple"] h3 {
+    letter-spacing: -0.025em;
+  }
+
+  html[data-skin="apple"] :focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--ring) 18%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--ring) 65%, transparent);
+  }
+
+  html[data-skin="apple"] button:not(:disabled):active,
+  html[data-skin="apple"] [role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.97);
+  }
+
+  html[data-skin="apple"] input:focus,
+  html[data-skin="apple"] textarea:focus,
+  html[data-skin="apple"] select:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--ring) 75%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 14%, transparent);
+  }
+
+  html[data-skin="apple"] input::placeholder,
+  html[data-skin="apple"] textarea::placeholder {
+    color: var(--text-faint);
+  }
+
+  html[data-skin="apple"] * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--border-strong) 75%, transparent) transparent;
+  }
+  html[data-skin="apple"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+  html[data-skin="apple"] ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--border-strong) 72%, transparent);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+  html[data-skin="apple"] ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--text-faint) 72%, transparent);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+/* =========================================================
+   COMPONENTES OPCIONALES (funcionan en ambas skins y modos)
+   ========================================================= */
+
+.apple-glass {
+  background: color-mix(in srgb, var(--glass) calc(var(--glass-alpha) * 100%), transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  box-shadow: var(--elev-sm);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+.apple-card {
+  background: var(--bg-elevated);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: var(--skin-radius-lg);
+  box-shadow: var(--elev-xs);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.apple-card:hover {
+  border-color: color-mix(in srgb, var(--border-strong) 85%, transparent);
+  box-shadow: var(--elev-sm);
+}
+
+.apple-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.apple-pill-accent  { background: var(--accent-soft); color: var(--accent); }
+.apple-pill-success { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+.apple-pill-warning { background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); }
+.apple-pill-danger  { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+
+/* =========================================================
+   MÓVIL
+   ========================================================= */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button, [role="button"], a, select { touch-action: manipulation; }
+
+@media (max-width: 767px) {
+  /* iOS hace zoom al enfocar un campo con fuente < 16px: se evita sin deshabilitar el zoom del usuario. */
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
+  /* Sin rebote de la página entera dentro de la app: el scroll vive en <main> y en las tablas. */
+  body { overscroll-behavior-y: none; }
+}
+
+/* Dedo en lugar de mouse: objetivos táctiles más grandes en los controles chicos (h-8) sin tocar el escritorio. */
+@media (pointer: coarse) {
+  button[class*="h-8"], [role="tab"] { min-height: 2.5rem; }
+}
+
+/* =========================================================
+   MOVIMIENTO — curvas y animaciones de superficies flotantes
+   Las clases `animate-in / fade-in-0 / zoom-in-95` que se usaban antes NO existían en este proyecto (son de un plugin que no está
+   instalado): popovers, tooltips, diálogos y menús aparecían de golpe. Estas las reemplazan, guiadas por los atributos data-state de Radix.
+   · Entrada con ease-out fuerte (responde al instante) y salida más corta que la entrada.
+   · Nunca desde scale(0): desde 0.96 + opacidad.
+   · Popovers / tooltips / menús salen desde su disparador (transform-origin de Radix); diálogos y hojas, no.
+   · Solo transform y opacity (compositor).
+   ========================================================= */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes ui-pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes ui-pop-out { to { opacity: 0; transform: scale(0.97); } }
+@keyframes ui-fade-in { from { opacity: 0; } }
+@keyframes ui-fade-out { to { opacity: 0; } }
+@keyframes ui-sheet-in-right { from { transform: translateX(100%); } }
+@keyframes ui-sheet-out-right { to { transform: translateX(100%); } }
+@keyframes ui-sheet-in-left { from { transform: translateX(-100%); } }
+@keyframes ui-sheet-out-left { to { transform: translateX(-100%); } }
+
+.ui-pop { transform-origin: var(--radix-popover-content-transform-origin, center); }
+.ui-menu { transform-origin: var(--radix-context-menu-content-transform-origin, center); }
+.ui-tip { transform-origin: var(--radix-tooltip-content-transform-origin, center); }
+.ui-pop[data-state="open"], .ui-menu[data-state="open"] { animation: ui-pop-in 160ms var(--ease-out); }
+.ui-pop[data-state="closed"], .ui-menu[data-state="closed"] { animation: ui-pop-out 110ms var(--ease-out) forwards; }
+
+/* Tooltip: con retardo, entra suave; si ya hay otro abierto (`instant-open`) aparece sin animación, así la barra se siente más rápida. */
+.ui-tip[data-state="delayed-open"] { animation: ui-pop-in 125ms var(--ease-out); }
+.ui-tip[data-state="closed"] { animation: ui-fade-out 90ms var(--ease-out) forwards; }
+
+.ui-overlay[data-state="open"] { animation: ui-fade-in 180ms var(--ease-out); }
+.ui-overlay[data-state="closed"] { animation: ui-fade-out 140ms var(--ease-out) forwards; }
+
+/* Diálogo modal: centrado, no sale de ningún disparador. (-translate-* de Tailwind usa la propiedad `translate`, no choca con `transform`.) */
+.ui-dialog[data-state="open"] { animation: ui-pop-in 200ms var(--ease-out); }
+.ui-dialog[data-state="closed"] { animation: ui-pop-out 140ms var(--ease-out) forwards; }
+
+.ui-sheet-right[data-state="open"] { animation: ui-sheet-in-right 300ms var(--ease-drawer); }
+.ui-sheet-right[data-state="closed"] { animation: ui-sheet-out-right 220ms var(--ease-drawer) forwards; }
+.ui-sheet-left[data-state="open"] { animation: ui-sheet-in-left 300ms var(--ease-drawer); }
+.ui-sheet-left[data-state="closed"] { animation: ui-sheet-out-left 220ms var(--ease-drawer) forwards; }
+
+/* Movimiento reducido: sin desplazamientos ni escalas; se conserva el fundido, que ayuda a entender el cambio. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-pop[data-state="open"], .ui-menu[data-state="open"], .ui-tip[data-state="delayed-open"], .ui-dialog[data-state="open"],
+  .ui-sheet-right[data-state="open"], .ui-sheet-left[data-state="open"] { animation: ui-fade-in 120ms linear; }
+  .ui-pop[data-state="closed"], .ui-menu[data-state="closed"], .ui-dialog[data-state="closed"],
+  .ui-sheet-right[data-state="closed"], .ui-sheet-left[data-state="closed"] { animation: ui-fade-out 90ms linear forwards; }
+}
