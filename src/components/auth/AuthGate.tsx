@@ -12,7 +12,7 @@ const AUTH_DISABLED = import.meta.env.VITE_AUTH_DISABLED === 'true';
 
 /** Blocks the whole app behind Google login + invite list until signed in. */
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { status, signInWithGoogle, retry } = useAuth();
+  const { status, signInWithGoogle, retry, errorLogin, entrando } = useAuth();
 
   if (AUTH_DISABLED) return <>{children}</>;
 
@@ -49,8 +49,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
             <Button onClick={retry} className="w-full">Reintentar</Button>
           </>
         ) : (
-          <Button onClick={signInWithGoogle} className="w-full">Entrar con Google</Button>
+          <Button onClick={signInWithGoogle} disabled={entrando} className="w-full">{entrando ? 'Entrando…' : 'Entrar con Google'}</Button>
         )}
+        {errorLogin && <p role="alert" className="text-sm text-danger">{errorLogin}</p>}
       </Card>
     </div>
   );

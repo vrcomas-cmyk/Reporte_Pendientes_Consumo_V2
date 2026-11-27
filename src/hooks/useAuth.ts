@@ -57,8 +57,10 @@ async function consultarAllowed(email: string): Promise<Resultado> {
  * Supabase (saturación, timeout) NUNCA se interpreta como "no autorizado":
  * se reintenta con backoff y, si hay una verificación reciente en caché,
  * se entra en modo degradado. */
-export function useAuth(): { status: AuthStatus; session: Session | null; signInWithGoogle: () => void; signOut: () => void; retry: () => void } {
+export function useAuth(): { status: AuthStatus; session: Session | null; signInWithGoogle: () => void; signOut: () => void; retry: () => void; errorLogin: string | null; entrando: boolean } {
   const [status, setStatus] = useState<AuthStatus>('loading');
+  const [errorLogin, setErrorLogin] = useState<string | null>(null);
+  const [entrando, setEntrando] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [intento, setIntento] = useState(0);
 
@@ -160,7 +162,17 @@ export function useAuth(): { status: AuthStatus; session: Session | null; signIn
     // redirectTo explícito: este proyecto de Supabase es compartido con otras
     // apps (app-seg-pendientes, etc.) y su "Site URL" apunta a una de ellas —
     // sin esto, Supabase cae de vuelta a esa app en vez de regresar aquí.
-    signInWithGoogle: () => { supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } } }); },
+    errorLogin,
+    entrando,
+    // El inicio de sesión ocurre en una ventana de Google y luego en el gateway: cualquier fallo se muestra en pantalla (antes se perdía en silencio).
+    signInWithGoogle: () => {
+      setErrorLogin(null);
+      setEntrando(true);
+      supabase.auth.signInWithOAuth({ provider: 'google' })
+        .then(({ error }) => { if (error) setErrorLogin(error.message); })
+        .catch((e: unknown) => setErrorLogin(e instanceof Error ? e.message : String(e)))
+        .finally(() => setEntrando(false));
+    },
     signOut: () => { borrarCache(); limpiarCachesSwr(); supabase.auth.signOut(); },
   };
 }
