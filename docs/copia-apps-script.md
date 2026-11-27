@@ -10,7 +10,7 @@ Navegador (Vercel) ──POST text/plain──► Gateway Apps Script (/exec)
                                                         ├─ libros.ts     Seg. pedidos / disponibilidad / facturación (en proceso, sin UrlFetch)
                                                         ├─ snapshots.ts  libros que cambian, procesados 1 vez por cambio (gzip en Drive)
                                                         ├─ catalogo.ts   catálogo "Sync" e incremento de costos (en proceso)
-                                                        ├─ envios.ts     puente a Operaciones (Transmisión, caducidad; luego DRP)
+                                                        ├─ envios.ts     puente a Operaciones (Transmisión, caducidad, DRP)
                                                         └─ r2.ts         URLs prefirmadas de Cloudflare R2 (SigV4 propio)
 ```
 
@@ -75,7 +75,7 @@ Navegador (Vercel) ──POST text/plain──► Gateway Apps Script (/exec)
 - **API de reportes Python** (`VITE_REPORT_API_URL`). Validaba el JWT de Supabase y no reconoce la sesión del gateway, así que «Generar reporte» no funciona en esta copia hasta que esa API acepte la nueva sesión.
 - **`snapshot-upload` de R2.** El secreto viaja en el cuerpo (`secreto`) y no en la cabecera `x-snapshot-secret`. Hay que ajustar el Apps Script nocturno que sube snapshots si se usa en la copia.
 - **Operaciones** (Transmisión y caducidad): el gateway le llama por POST con el token OAuth de su dueño, porque Operaciones está publicada solo para el dominio. La cuenta dueña del gateway debe ser del dominio de Operaciones. El conector `envios_apps_url` guarda la URL `/exec` de Operaciones.
-- **DRP / solicitudes.** Siguen llamando directo a su Apps Script con `VITE_DRP_TOKEN`, igual que en producción, y ese token queda expuesto en el build. Pendiente moverlo detrás del gateway.
+- **DRP.** Se envía por el gateway a Operaciones (`portal_drp_agregar`), que agrega el renglón a la pestaña `DRP` del libro Sync (propiedades `PORTAL_DRP_SHEET_ID` / `PORTAL_DRP_TAB` de Operaciones). El envío automático está apagado por omisión porque esa pestaña es la real; actívalo con `VITE_DRP_AUTO_SEND=true`. Mientras tanto, «Reenviar» funciona a mano.
 
 ## Sobre las recomendaciones de rendimiento revisadas
 

@@ -50,7 +50,7 @@ describe('lista blanca de acciones', () => {
     expect(moduloDeAccion('borrarTodo')).toBeNull();
     expect(moduloDeAccion('toString')).toBeNull(); // no se cuela por el prototipo
     expect(moduloDeAccion(undefined)).toBeNull();
-    expect(Object.keys(ACCIONES).sort()).toEqual(['cad_borrar', 'cad_guardar', 'cad_listar', 'tx_historial', 'tx_indice', 'tx_pestanas']);
+    expect(Object.keys(ACCIONES).sort()).toEqual(['cad_borrar', 'cad_guardar', 'cad_listar', 'drp_agregar', 'tx_historial', 'tx_indice', 'tx_pestanas']);
     expect(moduloDeAccion('cad_guardar')).toBe('inventario');
   });
 
@@ -122,5 +122,25 @@ describe('CORS por lista de orígenes', () => {
     expect(origenPermitido('https://portal.degasa.example', [])).toBe('');
     expect(origenPermitido(null, permitidos)).toBe('');
     expect(origenPermitido('http://localhost.malo.com', permitidos)).toBe('');
+  });
+});
+
+describe('drp_agregar', () => {
+  const fila = { 'Fecha solicitud': '2026-11-27', 'Código': '100', Cantidad: 5, Comentarios: '=HYPERLINK("x")\nlinea' };
+  it('pertenece al módulo solicitudes y completa las columnas faltantes con vacío', () => {
+    expect(moduloDeAccion('drp_agregar')).toBe('solicitudes');
+    const p = parametrosDeAccion('drp_agregar', { row: fila }) as { row: Record<string, unknown> };
+    expect(p.row['Código']).toBe('100');
+    expect(p.row.Cantidad).toBe(5);
+    expect(p.row.UM).toBe('');
+  });
+  it('neutraliza fórmulas y saltos de línea', () => {
+    const p = parametrosDeAccion('drp_agregar', { row: fila }) as { row: Record<string, unknown> };
+    expect(p.row.Comentarios).toBe(`'=HYPERLINK("x") linea`);
+  });
+  it('rechaza columnas desconocidas, sin código o que no sean objeto', () => {
+    expect(parametrosDeAccion('drp_agregar', { row: { ...fila, Estatus: 'X' } })).toBeNull();
+    expect(parametrosDeAccion('drp_agregar', { row: { Cantidad: 1 } })).toBeNull();
+    expect(parametrosDeAccion('drp_agregar', { row: [1] })).toBeNull();
   });
 });

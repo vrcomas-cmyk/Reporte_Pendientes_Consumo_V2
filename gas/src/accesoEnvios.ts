@@ -115,7 +115,30 @@ export const ACCIONES: Readonly<Record<string, DefAccion>> = {
       return { deliverys: lista };
     },
   },
+  // Solicitud DRP: un renglón para la pestaña «DRP» (Operaciones lo acomoda por encabezado). Solo columnas conocidas; textos cortos y sin fórmulas.
+  drp_agregar: { modulo: 'solicitudes', parametros: (b) => filaDrp(b.row) },
 };
+
+/** Encabezados que el portal llena en la pestaña DRP (src/lib/drpColumns.ts). No. UD / Delivery / Estatus los llenan fórmulas de la hoja. */
+export const COLUMNAS_DRP = ['Fecha solicitud', 'Centro Origen', 'Almacén Origen', 'Centro Destino', 'Almacén Destino', 'Código', 'Descripción',
+  'Cantidad', 'UM', 'Lote', 'Fecha Caducidad', 'Comentarios', 'Pedidos'];
+const MAX_LARGO_DRP = 300;
+
+function filaDrp(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (Object.keys(r).some((k) => !COLUMNAS_DRP.includes(k))) return null;
+  const fila: Record<string, unknown> = {};
+  for (const k of COLUMNAS_DRP) {
+    const v = r[k];
+    if (v === undefined || v === null) { fila[k] = ''; continue; }
+    if (typeof v === 'number') { if (!isFinite(v)) return null; fila[k] = v; continue; }
+    const t = texto(v, MAX_LARGO_DRP).replace(/[\r\n]+/g, ' ');
+    fila[k] = /^[=+\-@]/.test(t) ? `'${t}` : t;
+  }
+  if (!fila['Código']) return null;
+  return { row: fila };
+}
 
 export function moduloDeAccion(accion: unknown): ModuloEnvios | null {
   return typeof accion === 'string' && Object.prototype.hasOwnProperty.call(ACCIONES, accion) ? ACCIONES[accion].modulo : null;

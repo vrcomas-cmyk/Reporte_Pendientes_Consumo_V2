@@ -196,12 +196,9 @@ export function buildFromConsumo(row: ConsumoRow): SolicitudDraft {
 // Persist + send
 // ---------------------------------------------------------------------------
 
-/** TEMP: the Apps Script `doPost` webhook isn't deployed yet — auto-send is
- * paused so requests just save locally and get pasted into the Sheet
- * manually (Solicitudes DRP → Exportar a Excel). Set to true (or delete this
- * flag) once VITE_DRP_WEBHOOK_URL is configured and working — see
- * docs/apps-script-drp.md. */
-const DRP_AUTO_SEND = false;
+/** Envío automático al crear una solicitud. APAGADO por omisión: la pestaña DRP es la real (la usa otra persona con fórmulas), así que la copia de pruebas
+ * no escribe ahí salvo que lo pidas con VITE_DRP_AUTO_SEND=true. Apagado, la solicitud queda «pendiente» y se puede «Reenviar» a mano. */
+const DRP_AUTO_SEND = import.meta.env.VITE_DRP_AUTO_SEND === 'true';
 
 /** Persists a draft locally (sync:'pendiente'). While DRP_AUTO_SEND is off,
  * that's the whole flow — the user pastes it into the Sheet manually.
