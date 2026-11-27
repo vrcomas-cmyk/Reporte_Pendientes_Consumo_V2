@@ -172,11 +172,38 @@ async function iniciarConGoogle(): Promise<{ data: unknown; error: ErrorApi | nu
   if (!GOOGLE_CLIENT_ID) return { data: null, error: err('Falta VITE_GOOGLE_CLIENT_ID.', 500, 'config') };
   await cargarGis();
   const respuesta = await new Promise<GisTokenResponse>((resolve) => {
+    let terminado = false;
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const terminar = (r: GisTokenResponse) => {
+      if (terminado) return;
+      terminado = true;
+      clearTimeout(espera);
+      window.removeEventListener('focus', alVolver);
+      resolve(r);
+    };
+    // «popup_closed» NO es confiable: la ventana de Google usa Cross-Origin-Opener-Policy y su script no puede leer `window.closed`
+    // (el aviso «COOP would block the window.closed call»), así que a veces lo reporta aunque la ventana siga abierta y el token llegue después.
+    // Por eso no se da por cancelado al instante: se sigue esperando el token y solo se cancela si el usuario vuelve a la app y no llega en unos segundos.
+    function alVolver() {
+      clearTimeout(espera);
+      espera = setTimeout(() => terminar({ error: 'popup_closed', error_description: 'Se cerró la ventana de Google antes de terminar. Vuelve a intentarlo.' }), 5_000);
+    }
     const cliente = window.google!.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
       scope: 'openid email profile',
-      callback: (r: GisTokenResponse) => resolve(r),
-      error_callback: (e: { type?: string; message?: string }) => resolve({ error: e.type ?? 'popup', error_description: e.message }),
+      callback: (r: GisTokenResponse) => terminar(r),
+      error_callback: (e: { type?: string; message?: string }) => {
+        console.info('[login] Google:', e.type ?? 'error', e.message ?? '');
+        if (e.type === 'popup_closed') {
+          window.addEventListener('focus', alVolver);
+          espera = setTimeout(() => terminar({ error: 'popup_closed', error_description: 'No llegó la respuesta de Google. Vuelve a intentarlo.' }), 120_000);
+          return;
+        }
+        const texto = e.type === 'popup_failed_to_open'
+          ? 'El navegador bloqueó la ventana de Google: permite las ventanas emergentes para este sitio y vuelve a intentarlo.'
+          : e.message ?? e.type ?? 'No se pudo iniciar sesión con Google.';
+        terminar({ error: e.type ?? 'popup', error_description: texto });
+      },
     });
     cliente.requestAccessToken({ prompt: 'select_account' });
   });
