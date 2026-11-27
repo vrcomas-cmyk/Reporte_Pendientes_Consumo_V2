@@ -9,7 +9,8 @@ Navegador (Vercel) ──POST text/plain──► Gateway Apps Script (/exec)
                                                         ├─ datos.ts      proxy por rol (accesoDatos.ts, el mismo de antes)
                                                         ├─ libros.ts     Seg. pedidos / disponibilidad / facturación (en proceso, sin UrlFetch)
                                                         ├─ snapshots.ts  libros que cambian, procesados 1 vez por cambio (gzip en Drive)
-                                                        ├─ envios.ts     puente al Apps Script de Envíos
+                                                        ├─ catalogo.ts   catálogo "Sync" e incremento de costos (en proceso)
+                                                        ├─ envios.ts     puente a Operaciones (Transmisión, caducidad; luego DRP)
                                                         └─ r2.ts         URLs prefirmadas de Cloudflare R2 (SigV4 propio)
 ```
 
@@ -38,8 +39,8 @@ Navegador (Vercel) ──POST text/plain──► Gateway Apps Script (/exec)
    | Propiedad | Valor |
    |---|---|
    | `GOOGLE_CLIENT_ID` | El Client ID del paso 1. |
-   | `DATOS_APPS_TOKEN` | El mismo `API_TOKEN` que exigen los Apps Script del catálogo y de incremento. |
-   | `ENVIOS_APPS_TOKEN` | El `PORTAL_TOKEN` del Apps Script de Envíos. |
+   | `ENVIOS_APPS_TOKEN` | Un secreto nuevo (≥ 24 caracteres, p. ej. `Logger.log(Utilities.getUuid())`). El **mismo** valor va en la propiedad `PORTAL_TOKEN` de **Operaciones**. |
+   | `CATALOGO_SHEET_ID`, `INCREMENTO_SHEET_ID` | Opcionales: solo si cambian los libros del catálogo o del incremento. |
    | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Solo si usarás el historial con archivos. `R2_MAX_UPLOAD_BYTES` y `SNAPSHOT_UPLOAD_SECRET` son opcionales. |
 
 4. **Ejecuta `configurar()`** en el editor y acepta los permisos. Esta función:
@@ -73,6 +74,7 @@ Navegador (Vercel) ──POST text/plain──► Gateway Apps Script (/exec)
 - **Sin CORS restringido.** Apps Script siempre responde `Access-Control-Allow-Origin: *`. La protección es la sesión.
 - **API de reportes Python** (`VITE_REPORT_API_URL`). Validaba el JWT de Supabase y no reconoce la sesión del gateway, así que «Generar reporte» no funciona en esta copia hasta que esa API acepte la nueva sesión.
 - **`snapshot-upload` de R2.** El secreto viaja en el cuerpo (`secreto`) y no en la cabecera `x-snapshot-secret`. Hay que ajustar el Apps Script nocturno que sube snapshots si se usa en la copia.
+- **Operaciones** (Transmisión y caducidad): el gateway le llama por POST con el token OAuth de su dueño, porque Operaciones está publicada solo para el dominio. La cuenta dueña del gateway debe ser del dominio de Operaciones. El conector `envios_apps_url` guarda la URL `/exec` de Operaciones.
 - **DRP / solicitudes.** Siguen llamando directo a su Apps Script con `VITE_DRP_TOKEN`, igual que en producción, y ese token queda expuesto en el build. Pendiente moverlo detrás del gateway.
 
 ## Sobre las recomendaciones de rendimiento revisadas

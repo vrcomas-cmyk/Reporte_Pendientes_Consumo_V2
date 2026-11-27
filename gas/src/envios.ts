@@ -44,12 +44,16 @@ export function atenderEnvios(body: Record<string, unknown>, u: FilaUsuario): un
   const res = UrlFetchApp.fetch(base, {
     method: 'post',
     contentType: 'text/plain;charset=utf-8',
+    // Operaciones está publicada solo para el dominio: el token OAuth del dueño del gateway (scope drive) le abre la puerta sin cambiar su acceso.
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
     payload: JSON.stringify({ token: secreto, usuario: u.email, action: 'portal_' + String(accion), ...paramsScript }),
     muteHttpExceptions: true,
     followRedirects: true,
   });
   let data: Record<string, unknown> | null = null;
-  try { data = JSON.parse(res.getContentText()); } catch { /* no JSON */ }
+  const texto = res.getContentText();
+  try { data = JSON.parse(texto); } catch { /* no JSON */ }
+  if (!data && /<html/i.test(texto)) throw errorDb('XX000', 'Operaciones respondió una página en vez de datos: revisa que tenga doPost publicado (nueva versión) y que la cuenta del gateway sea del dominio.', 502);
   if (!data) throw errorDb('XX000', 'Respuesta inesperada del origen de datos', 502);
   if (data.exito !== true) throw errorDb('XX000', String(data.mensaje ?? 'El origen de datos devolvió un error').slice(0, 300), 502);
   return data;

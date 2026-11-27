@@ -4,49 +4,26 @@
 //
 //   GET <gateway>/exec/datos/<conector>?<mismos parámetros que el Apps Script>&token=<sesión>
 //
-// Diferencia con Supabase: los libros de Seg. de pedidos y facturación se leen AQUÍ MISMO (libros.ts), sin una segunda llamada HTTP a otro Apps
-// Script; el catálogo y el incremento de costos siguen en sus propios Apps Script (UrlFetch con el token compartido DATOS_APPS_TOKEN).
+// Diferencia con Supabase: TODAS las fuentes (libros de pedidos y facturación, catálogo, incremento de costos) se leen AQUÍ MISMO, sin llamadas
+// HTTP a otros Apps Script ni tokens compartidos.
 // ---------------------------------------------------------------------------
 import {
   CONECTORES_SIN_FILTRO, filtrarFacturacion, filtrarHoja, filtrarPestanaCatalogo, filtrarPresupuesto, filtrarRelacion, mapaZonas, normCode, politicaDe,
   type FilaRol, type MapaZonas, type OverrideUsuario, type PoliticaDatos,
 } from './accesoDatos';
 import { errorDb } from './esquema';
-import { leerTodo } from './db';
 import type { FilaUsuario } from './auth';
 import {
   CARPETA_ID, obtenerChunk, obtenerChunkFacturacion, obtenerHojaCruda, obtenerManifiestoCacheado, obtenerManifiestoFacturacion, obtenerManifiestoRelacion,
 } from './libros';
 import { carpetaFacturacion, leerSnapshotGz } from './snapshots';
+import { atenderCatalogo, atenderIncremento, pestanaCatalogo } from './catalogo';
 
 const CONECTORES = ['appscript_catalog_url', 'pedidos_sheets_url', 'incremento_costos_url'];
-const CACHE_ZONAS_SEG = 600;
 
-function urlConector(clave: string): string {
-  return String(leerTodo('degasa_connectors').find((c) => c.key === clave)?.value ?? '').trim();
-}
-
-/** Llama a un Apps Script externo (catálogo / incremento) con el token compartido; devuelve el texto de la respuesta. */
-function llamarAppsScript(base: string, params: Record<string, string>): string {
-  const q: string[] = [];
-  for (const k of Object.keys(params)) if (k !== 'token') q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
-  const secreto = PropertiesService.getScriptProperties().getProperty('DATOS_APPS_TOKEN');
-  if (secreto) q.push('token=' + encodeURIComponent(secreto));
-  const res = UrlFetchApp.fetch(base + (base.indexOf('?') >= 0 ? '&' : '?') + q.join('&'), { muteHttpExceptions: true, followRedirects: true });
-  return res.getContentText();
-}
-
-/** Mapa de zonas desde la pestaña «Ejecutivos» del catálogo (10 min en caché). */
-function zonasDelCatalogo(urlCatalogo: string): MapaZonas {
-  const cache = CacheService.getScriptCache();
-  let texto = cache.get('zonas_ejecutivos');
-  if (!texto) {
-    texto = llamarAppsScript(urlCatalogo, { tab: 'Ejecutivos' });
-    try { if (texto.length < 95_000) cache.put('zonas_ejecutivos', texto, CACHE_ZONAS_SEG); } catch { /* solo se pierde la optimización */ }
-  }
-  let data: unknown;
-  try { data = JSON.parse(texto as string); } catch { data = []; }
-  return mapaZonas(Array.isArray(data) ? (data as Record<string, unknown>[]) : []);
+/** Mapa de zonas desde la pestaña «Ejecutivos» del catálogo (ya en caché 5 min dentro de catalogo.ts). */
+function zonasDelCatalogo(): MapaZonas {
+  return mapaZonas(pestanaCatalogo('Ejecutivos'));
 }
 
 /** Libros de Seg. de pedidos / facturación, servidos aquí mismo. */
@@ -96,8 +73,7 @@ export function atenderDatos(conector: string, params: Record<string, string>, u
 
   // Zonas del usuario: las asignadas a mano o, si no hay, las del catálogo de ejecutivos por su correo.
   const manual = ((u.zonas_manual ?? []) as string[]).map(normCode).filter(Boolean);
-  const urlCatalogo = urlConector('appscript_catalog_url');
-  const mapa = rol && !esAdmin && urlCatalogo ? zonasDelCatalogo(urlCatalogo) : null;
+  const mapa = rol && !esAdmin ? zonasDelCatalogo() : null;
   const zonas = manual.length ? manual : (mapa?.zonasDeCorreo(u.email) ?? []);
   const politica = politicaDe(rol, override, zonas);
   const zonaDe = mapa?.zonaDe ?? (() => '');
@@ -123,11 +99,8 @@ export function atenderDatos(conector: string, params: Record<string, string>, u
     throw errorDb('PGRST100', 'Acción no soportada', 400);
   }
 
-  const base = urlConector(conector);
-  if (!base) throw errorDb('PGRST100', 'Conector sin configurar', 404);
-  const texto = llamarAppsScript(base, params);
-  let data: unknown;
-  try { data = JSON.parse(texto); } catch { throw errorDb('XX000', 'Respuesta inesperada del origen de datos', 502); }
+  // Catálogo e incremento: también se sirven aquí mismo (antes, dos Apps Script con su propia URL y token).
+  const data = conector === 'appscript_catalog_url' ? atenderCatalogo(params) : atenderIncremento(params);
   if (politica.sinRestriccion) return data;
   if (conector === 'appscript_catalog_url' && params.tab && Array.isArray(data)) return filtrarPestanaCatalogo(params.tab, data as Record<string, unknown>[], politica);
   return data;
