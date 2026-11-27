@@ -50,7 +50,7 @@ describe('lista blanca de acciones', () => {
     expect(moduloDeAccion('borrarTodo')).toBeNull();
     expect(moduloDeAccion('toString')).toBeNull(); // no se cuela por el prototipo
     expect(moduloDeAccion(undefined)).toBeNull();
-    expect(Object.keys(ACCIONES).sort()).toEqual(['cad_borrar', 'cad_guardar', 'cad_listar', 'drp_agregar', 'tx_historial', 'tx_indice', 'tx_pestanas']);
+    expect(Object.keys(ACCIONES).sort()).toEqual(['cad_borrar', 'cad_guardar', 'cad_listar', 'drp_enviar', 'tx_historial', 'tx_indice', 'tx_pestanas']);
     expect(moduloDeAccion('cad_guardar')).toBe('inventario');
   });
 
@@ -125,22 +125,24 @@ describe('CORS por lista de orígenes', () => {
   });
 });
 
-describe('drp_agregar', () => {
-  const fila = { 'Fecha solicitud': '2026-11-27', 'Código': '100', Cantidad: 5, Comentarios: '=HYPERLINK("x")\nlinea' };
-  it('pertenece al módulo solicitudes y completa las columnas faltantes con vacío', () => {
-    expect(moduloDeAccion('drp_agregar')).toBe('solicitudes');
-    const p = parametrosDeAccion('drp_agregar', { row: fila }) as { row: Record<string, unknown> };
-    expect(p.row['Código']).toBe('100');
-    expect(p.row.Cantidad).toBe(5);
-    expect(p.row.UM).toBe('');
+describe('drp_enviar', () => {
+  const sol = { centroOrigen: '1018', almacenOrigen: '1031', centroDestino: '1020', almacenDestino: '1001', codigo: '100', descripcion: 'X', cantidad: 5, um: 'PZA', lote: 'L1', caducidad: '', comentarios: '=HYPERLINK("x")\nlinea', pedidos: '' };
+  const ok = (over = {}, extra = {}) => parametrosDeAccion('drp_enviar', { clave: 'portal-1-2026-11-27T10:00:00.000Z', solicitudes: [{ ...sol, ...over }], ...extra });
+  it('pertenece al módulo solicitudes y deja pasar una solicitud válida', () => {
+    expect(moduloDeAccion('drp_enviar')).toBe('solicitudes');
+    const p = ok() as { solicitudes: Record<string, unknown>[]; clave: string };
+    expect(p.solicitudes[0]).toMatchObject({ codigo: '100', cantidad: 5, centroOrigen: '1018' });
+    expect(p.clave).toBe('portal-1-2026-11-27T10:00:00.000Z');
   });
   it('neutraliza fórmulas y saltos de línea', () => {
-    const p = parametrosDeAccion('drp_agregar', { row: fila }) as { row: Record<string, unknown> };
-    expect(p.row.Comentarios).toBe(`'=HYPERLINK("x") linea`);
+    const p = ok() as { solicitudes: Record<string, unknown>[] };
+    expect(p.solicitudes[0].comentarios).toBe(`'=HYPERLINK("x") linea`);
   });
-  it('rechaza columnas desconocidas, sin código o que no sean objeto', () => {
-    expect(parametrosDeAccion('drp_agregar', { row: { ...fila, Estatus: 'X' } })).toBeNull();
-    expect(parametrosDeAccion('drp_agregar', { row: { Cantidad: 1 } })).toBeNull();
-    expect(parametrosDeAccion('drp_agregar', { row: [1] })).toBeNull();
+  it('rechaza rutas incompletas, cantidades inválidas, claves raras y listas vacías', () => {
+    expect(ok({ centroOrigen: '' })).toBeNull();
+    expect(ok({ cantidad: 0 })).toBeNull();
+    expect(ok({ cantidad: 'abc' })).toBeNull();
+    expect(ok({}, { clave: 'a b<script>' })).toBeNull();
+    expect(parametrosDeAccion('drp_enviar', { clave: 'k', solicitudes: [] })).toBeNull();
   });
 });

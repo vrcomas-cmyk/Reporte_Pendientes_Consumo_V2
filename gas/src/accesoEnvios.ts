@@ -115,29 +115,38 @@ export const ACCIONES: Readonly<Record<string, DefAccion>> = {
       return { deliverys: lista };
     },
   },
-  // Solicitud DRP: un renglón para la pestaña «DRP» (Operaciones lo acomoda por encabezado). Solo columnas conocidas; textos cortos y sin fórmulas.
-  drp_agregar: { modulo: 'solicitudes', parametros: (b) => filaDrp(b.row) },
+  // Solicitudes DRP: van a la hoja de requerimientos de Operaciones (REQ VLAD) con folio y correo. `clave` evita duplicar un reenvío.
+  drp_enviar: { modulo: 'solicitudes', parametros: solicitudesDrp },
 };
 
-/** Encabezados que el portal llena en la pestaña DRP (src/lib/drpColumns.ts). No. UD / Delivery / Estatus los llenan fórmulas de la hoja. */
-export const COLUMNAS_DRP = ['Fecha solicitud', 'Centro Origen', 'Almacén Origen', 'Centro Destino', 'Almacén Destino', 'Código', 'Descripción',
-  'Cantidad', 'UM', 'Lote', 'Fecha Caducidad', 'Comentarios', 'Pedidos'];
-const MAX_LARGO_DRP = 300;
+const MAX_SOLICITUDES_DRP = 50;
+const CAMPOS_DRP = ['centroOrigen', 'almacenOrigen', 'centroDestino', 'almacenDestino', 'codigo', 'descripcion', 'um', 'lote', 'caducidad', 'comentarios', 'pedidos'] as const;
+const OBLIGATORIOS_DRP = ['centroOrigen', 'almacenOrigen', 'centroDestino', 'almacenDestino', 'codigo'];
 
-function filaDrp(raw: unknown): Record<string, unknown> | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const r = raw as Record<string, unknown>;
-  if (Object.keys(r).some((k) => !COLUMNAS_DRP.includes(k))) return null;
-  const fila: Record<string, unknown> = {};
-  for (const k of COLUMNAS_DRP) {
-    const v = r[k];
-    if (v === undefined || v === null) { fila[k] = ''; continue; }
-    if (typeof v === 'number') { if (!isFinite(v)) return null; fila[k] = v; continue; }
-    const t = texto(v, MAX_LARGO_DRP).replace(/[\r\n]+/g, ' ');
-    fila[k] = /^[=+\-@]/.test(t) ? `'${t}` : t;
+/** Texto seguro para una celda: corto, sin saltos de línea y sin fórmula al inicio. */
+const celda = (v: unknown, max: number): string => {
+  const t = texto(v, max).replace(/[\r\n]+/g, ' ');
+  return /^[=+\-@]/.test(t) ? `'${t}` : t;
+};
+
+function solicitudesDrp(b: Record<string, unknown>): Record<string, unknown> | null {
+  const lista = b.solicitudes;
+  if (!Array.isArray(lista) || lista.length === 0 || lista.length > MAX_SOLICITUDES_DRP) return null;
+  const clave = texto(b.clave, 80);
+  if (!/^[A-Za-z0-9_.:|-]{1,80}$/.test(clave)) return null;
+  const solicitudes: Record<string, unknown>[] = [];
+  for (const raw of lista) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const r = raw as Record<string, unknown>;
+    const s: Record<string, unknown> = {};
+    for (const k of CAMPOS_DRP) s[k] = celda(r[k], k === 'descripcion' || k === 'comentarios' || k === 'pedidos' ? 300 : MAX_LARGO_CLAVE);
+    if (OBLIGATORIOS_DRP.some((k) => !s[k])) return null;
+    const cantidad = Number(r.cantidad);
+    if (!isFinite(cantidad) || cantidad <= 0) return null;
+    s.cantidad = cantidad;
+    solicitudes.push(s);
   }
-  if (!fila['Código']) return null;
-  return { row: fila };
+  return { solicitudes, clave };
 }
 
 export function moduloDeAccion(accion: unknown): ModuloEnvios | null {

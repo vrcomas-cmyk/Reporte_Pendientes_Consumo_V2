@@ -196,8 +196,9 @@ export function buildFromConsumo(row: ConsumoRow): SolicitudDraft {
 // Persist + send
 // ---------------------------------------------------------------------------
 
-/** Envío automático al crear una solicitud. APAGADO por omisión: la pestaña DRP es la real (la usa otra persona con fórmulas), así que la copia de pruebas
- * no escribe ahí salvo que lo pidas con VITE_DRP_AUTO_SEND=true. Apagado, la solicitud queda «pendiente» y se puede «Reenviar» a mano. */
+/** Envío automático al crear una solicitud. APAGADO por omisión: el envío registra en la hoja de requerimientos REAL de Operaciones (REQ VLAD) y manda
+ * correo a los centros, así que la copia de pruebas no lo hace sola salvo con VITE_DRP_AUTO_SEND=true. Apagado, la solicitud queda «pendiente» y se
+ * puede «Reenviar» a mano. */
 const DRP_AUTO_SEND = import.meta.env.VITE_DRP_AUTO_SEND === 'true';
 
 /** Persists a draft locally (sync:'pendiente'). While DRP_AUTO_SEND is off,

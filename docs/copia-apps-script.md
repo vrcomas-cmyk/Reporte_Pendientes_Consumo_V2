@@ -75,7 +75,7 @@ Navegador (Vercel) ──POST text/plain──► Gateway Apps Script (/exec)
 - **API de reportes Python** (`VITE_REPORT_API_URL`). Validaba el JWT de Supabase y no reconoce la sesión del gateway, así que «Generar reporte» no funciona en esta copia hasta que esa API acepte la nueva sesión.
 - **`snapshot-upload` de R2.** El secreto viaja en el cuerpo (`secreto`) y no en la cabecera `x-snapshot-secret`. Hay que ajustar el Apps Script nocturno que sube snapshots si se usa en la copia.
 - **Operaciones** (Transmisión y caducidad): el gateway le llama por POST con el token OAuth de su dueño, porque Operaciones está publicada solo para el dominio. La cuenta dueña del gateway debe ser del dominio de Operaciones. El conector `envios_apps_url` guarda la URL `/exec` de Operaciones.
-- **DRP.** Se envía por el gateway a Operaciones (`portal_drp_agregar`), que agrega el renglón a la pestaña `DRP` del libro Sync (propiedades `PORTAL_DRP_SHEET_ID` / `PORTAL_DRP_TAB` de Operaciones). El envío automático está apagado por omisión porque esa pestaña es la real; actívalo con `VITE_DRP_AUTO_SEND=true`. Mientras tanto, «Reenviar» funciona a mano.
+- **DRP.** El portal usa el flujo de Operaciones (`portal_drp_enviar` → `drpEnviar`, sin cambios): renglones en la hoja de requerimientos configurada en Operaciones (REQ VLAD), folio, correo y registro «Solicitudes DRP». Para: contactos del Directorio DRP de los centros de origen; CC: los de destino, los CC fijos de «Config DRP» y quien lo pidió. Requiere que el centro de origen tenga contactos en el directorio. El envío automático está apagado por omisión (manda correos reales); actívalo con `VITE_DRP_AUTO_SEND=true`. «Reenviar» de la misma solicitud no duplica folio ni correo.
 
 ## Sobre las recomendaciones de rendimiento revisadas
 
